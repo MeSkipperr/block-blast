@@ -221,24 +221,17 @@ public class GamePanel extends JPanel {
      * @param g2d the Graphics2D context to draw on
      */
     private void drawOccupiedCells(Graphics2D g2d) {
-        /* Set the fill color to black for occupied cells. */
-        g2d.setColor(COLOR_OCCUPIED_CELL);
-
-        /* Read the grid state from the board model. */
         boolean[][] grid = board.getGrid();
 
-        /* Iterate through every cell in the 8x8 grid. */
         for (int r = 0; r < Board.ROWS; r++) {
             for (int c = 0; c < Board.COLS; c++) {
-                /* Only draw if this cell is occupied. */
                 if (grid[r][c]) {
-                    /* Calculate pixel position of this cell's top-left corner. */
+                    /* Use the stored color for this cell. */
+                    java.awt.Color cellColor = board.getCellColor(r, c);
+                    g2d.setColor(cellColor != null ? cellColor : COLOR_OCCUPIED_CELL);
+
                     int x = GRID_OFFSET_X + c * CELL_SIZE;
                     int y = GRID_OFFSET_Y + r * CELL_SIZE;
-
-                    /* Draw filled rectangle with a 2px inset (margin) on each side.
-                     * This creates a 1-pixel gap between adjacent blocks for clarity.
-                     * The inset ensures blocks don't visually merge into one blob. */
                     int inset = 2;
                     g2d.fillRect(x + inset, y + inset,
                                   CELL_SIZE - inset * 2, CELL_SIZE - inset * 2);
@@ -301,7 +294,7 @@ public class GamePanel extends JPanel {
             int slotY = TRAY_Y + 10;
 
             /* Draw the block shape at this tray slot position. */
-            drawShapeAt(g2d, trayBlocks[i], slotX, slotY, COLOR_TRAY_BLOCK);
+            drawShapeAt(g2d, trayBlocks[i], slotX, slotY);
         }
     }
 
@@ -371,7 +364,7 @@ public class GamePanel extends JPanel {
         }
 
         /* --- Draw the block itself at the cursor position (solid color). */
-        drawShapeAt(g2d, block, blockPixelX, blockPixelY, COLOR_DRAG_BLOCK);
+        drawShapeAt(g2d, block, blockPixelX, blockPixelY);
     }
 
     /**
@@ -388,9 +381,9 @@ public class GamePanel extends JPanel {
      * @param color  the color to draw the shape in
      */
     private void drawShapeAt(Graphics2D g2d, BlockShape shape,
-                              int pixelX, int pixelY, Color color) {
-        /* Set the drawing color. */
-        g2d.setColor(color);
+                              int pixelX, int pixelY) {
+        /* Use the shape's own color. */
+        g2d.setColor(shape.getColor());
 
         /* Get the list of filled cell offsets from the shape. */
         List<int[]> cells = shape.getCellOffsets();

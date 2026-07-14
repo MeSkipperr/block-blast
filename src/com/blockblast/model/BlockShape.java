@@ -1,5 +1,6 @@
 package com.blockblast.model;
 
+import java.awt.Color;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
@@ -19,6 +20,9 @@ public class BlockShape {
 
     /** The number of columns in the pattern. */
     private final int width;
+
+    /** The color of this shape. */
+    private final Color color;
 
     /** Random instance for selecting random shapes from the pool. */
     private static final Random RANDOM = new Random();
@@ -97,15 +101,27 @@ public class BlockShape {
         SHAPE_T
     };
 
+    /** Color assigned to each shape type (same order as SHAPE_POOL). */
+    private static final Color[] SHAPE_COLORS = {
+        new Color(160, 32, 240),   // SHAPE_SINGLE — purple
+        new Color(0, 100, 255),    // SHAPE_H2 — blue
+        new Color(0, 180, 80),     // SHAPE_V2 — green
+        new Color(255, 140, 0),    // SHAPE_H3 — orange
+        new Color(180, 0, 180),    // SHAPE_V3 — purple-pink
+        new Color(200, 0, 0),      // SHAPE_L — red
+        new Color(200, 0, 0),      // SHAPE_L_REV — red
+        new Color(100, 100, 100),  // SHAPE_SQUARE — gray
+        new Color(0, 150, 150)     // SHAPE_T — teal
+    };
+
     /**
      * Constructs a BlockShape from a given pattern array.
      * The pattern is deep-copied to prevent external mutation.
      *
      * @param pattern the 2D boolean array defining filled cells
      */
-    public BlockShape(boolean[][] pattern) {
-        /* Deep-copy the pattern to enforce encapsulation:
-         * external code cannot modify our internal state. */
+    public BlockShape(boolean[][] pattern, Color color) {
+        this.color = color;
         this.height = pattern.length;
         this.width = pattern[0].length;
         this.pattern = new boolean[height][width];
@@ -146,6 +162,15 @@ public class BlockShape {
      */
     public int getHeight() {
         return height;
+    }
+
+    /**
+     * Returns the color of this shape.
+     *
+     * @return the Color assigned to this shape
+     */
+    public Color getColor() {
+        return color;
     }
 
     /**
@@ -214,10 +239,8 @@ public class BlockShape {
      * @return a new BlockShape with a random template pattern
      */
     public static BlockShape random() {
-        /* Pick a random index from the shape pool. */
         int index = RANDOM.nextInt(SHAPE_POOL.length);
-        /* Return a new BlockShape wrapping the selected template. */
-        return new BlockShape(SHAPE_POOL[index]);
+        return new BlockShape(SHAPE_POOL[index], SHAPE_COLORS[index]);
     }
 
     /**

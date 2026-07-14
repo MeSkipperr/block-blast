@@ -1,9 +1,8 @@
 package com.blockblast.controller;
 
-import com.blockblast.model.Board;
 import com.blockblast.model.BlockShape;
+import com.blockblast.model.Board;
 import com.blockblast.view.GamePanel;
-
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 
@@ -249,6 +248,10 @@ public class DragAndDropHandler extends MouseAdapter {
         if (canPlace) {
             /* Valid placement: commit the block to the board. */
             board.place(currentBlock, snapRow, snapCol);
+
+            /* Clear any full rows and columns. */
+            board.clearFullRows();
+            board.clearFullCols();
 
             /* Remove the block from the tray (set to null). */
             trayBlocks[selectedTrayIndex] = null;

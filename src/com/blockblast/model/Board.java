@@ -1,5 +1,7 @@
 package com.blockblast.model;
 
+import java.awt.Color;
+import java.util.Arrays;
 import java.util.List;
 
 /**
@@ -28,6 +30,9 @@ public class Board {
      */
     private final boolean[][] grid;
 
+    /** Stores the color of each occupied cell. null = empty cell. */
+    private final Color[][] cellColors;
+
     /**
      * Constructs a new Board with all cells empty (false).
      * The grid dimensions are fixed at ROWS x COLS (8x8).
@@ -36,6 +41,7 @@ public class Board {
         /* Initialize the 2D array with ROWS rows and COLS columns.
          * Java boolean arrays default to false, so all cells start empty. */
         this.grid = new boolean[ROWS][COLS];
+        this.cellColors = new Color[ROWS][COLS];
     }
 
     /**
@@ -117,6 +123,7 @@ public class Board {
              * This is a defensive measure in case canPlace wasn't called. */
             if (row >= 0 && row < ROWS && col >= 0 && col < COLS) {
                 grid[row][col] = true;
+                cellColors[row][col] = shape.getColor();
             }
         }
     }
@@ -133,6 +140,18 @@ public class Board {
      */
     public boolean[][] getGrid() {
         return grid;
+    }
+
+    /**
+     * Returns the color of an occupied cell.
+     *
+     * @param row grid row index
+     * @param col grid column index
+     * @return the Color of the cell, or null if empty
+     */
+    public Color getCellColor(int row, int col) {
+        if (row < 0 || row >= ROWS || col < 0 || col >= COLS) return null;
+        return cellColors[row][col];
     }
 
     /**
@@ -160,10 +179,10 @@ public class Board {
      * All cells are set to false (unoccupied).
      */
     public void reset() {
-        /* Iterate through every cell and set it to false (empty). */
         for (int r = 0; r < ROWS; r++) {
             for (int c = 0; c < COLS; c++) {
                 grid[r][c] = false;
+                cellColors[r][c] = null;
             }
         }
     }
@@ -185,5 +204,57 @@ public class Board {
             }
         }
         return count;
+    }
+
+    /**
+     * Checks and clears all full rows (all 8 cells occupied).
+     * Only clears the full row cells — does NOT shift other rows.
+     *
+     * @return the number of rows that were cleared
+     */
+    public int clearFullRows() {
+        int cleared = 0;
+        for (int r = 0; r < ROWS; r++) {
+            boolean full = true;
+            for (int c = 0; c < COLS; c++) {
+                if (!grid[r][c]) {
+                    full = false;
+                    break;
+                }
+            }
+            if (full) {
+                cleared++;
+                Arrays.fill(grid[r], false);
+                Arrays.fill(cellColors[r], null);
+            }
+        }
+        return cleared;
+    }
+
+    /**
+     * Checks and clears all full columns (all 8 cells occupied).
+     * Only clears the full column cells — does NOT shift other columns.
+     *
+     * @return the number of columns that were cleared
+     */
+    public int clearFullCols() {
+        int cleared = 0;
+        for (int c = 0; c < COLS; c++) {
+            boolean full = true;
+            for (int r = 0; r < ROWS; r++) {
+                if (!grid[r][c]) {
+                    full = false;
+                    break;
+                }
+            }
+            if (full) {
+                cleared++;
+                for (int r = 0; r < ROWS; r++) {
+                    grid[r][c] = false;
+                    cellColors[r][c] = null;
+                }
+            }
+        }
+        return cleared;
     }
 }
