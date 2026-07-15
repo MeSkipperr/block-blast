@@ -294,7 +294,7 @@ public class GamePanel extends JPanel {
             int slotY = TRAY_Y + 10;
 
             /* Draw the block shape at this tray slot position. */
-            drawShapeAt(g2d, trayBlocks[i], slotX, slotY);
+            drawShapeAt(g2d, trayBlocks[i], slotX, slotY, CELL_SIZE / 2);
         }
     }
 
@@ -364,7 +364,7 @@ public class GamePanel extends JPanel {
         }
 
         /* --- Draw the block itself at the cursor position (solid color). */
-        drawShapeAt(g2d, block, blockPixelX, blockPixelY);
+        drawShapeAt(g2d, block, blockPixelX, blockPixelY, CELL_SIZE);
     }
 
     /**
@@ -381,24 +381,17 @@ public class GamePanel extends JPanel {
      * @param color  the color to draw the shape in
      */
     private void drawShapeAt(Graphics2D g2d, BlockShape shape,
-                              int pixelX, int pixelY) {
-        /* Use the shape's own color. */
+                              int pixelX, int pixelY, int cellSize) {
         g2d.setColor(shape.getColor());
 
-        /* Get the list of filled cell offsets from the shape. */
         List<int[]> cells = shape.getCellOffsets();
 
-        /* Draw each filled cell as a filled rectangle. */
         for (int[] cell : cells) {
-            /* Calculate the pixel position of this cell within the shape.
-             * cell[0] = row offset, cell[1] = col offset within the pattern. */
-            int cellX = pixelX + cell[1] * CELL_SIZE;
-            int cellY = pixelY + cell[0] * CELL_SIZE;
-
-            /* Draw with a 2px inset to create visual separation between cells. */
+            int cellX = pixelX + cell[1] * cellSize;
+            int cellY = pixelY + cell[0] * cellSize;
             int inset = 2;
             g2d.fillRect(cellX + inset, cellY + inset,
-                          CELL_SIZE - inset * 2, CELL_SIZE - inset * 2);
+                          cellSize - inset * 2, cellSize - inset * 2);
         }
     }
 

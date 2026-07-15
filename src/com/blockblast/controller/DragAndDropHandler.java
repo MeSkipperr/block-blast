@@ -136,30 +136,21 @@ public class DragAndDropHandler extends MouseAdapter {
             /* Skip empty tray slots. */
             if (trayBlocks[i] == null) continue;
 
-            /* Calculate the bounding box of this tray block in pixel coordinates.
-             * The block extends from its slot position to cover all its cells. */
+            /* Calculate the bounding box using 0.5x cell size for tray. */
+            int trayCellSize = GamePanel.CELL_SIZE / 2;
             int blockLeft = trayBlockX[i];
             int blockTop = trayBlockY[i];
-            int blockRight = blockLeft + trayBlocks[i].getWidth() * GamePanel.CELL_SIZE;
-            int blockBottom = blockTop + trayBlocks[i].getHeight() * GamePanel.CELL_SIZE;
+            int blockRight = blockLeft + trayBlocks[i].getWidth() * trayCellSize;
+            int blockBottom = blockTop + trayBlocks[i].getHeight() * trayCellSize;
 
             /* Check if the mouse click is within this block's bounding box. */
             if (mouseX >= blockLeft && mouseX <= blockRight
                     && mouseY >= blockTop && mouseY <= blockBottom) {
 
-                /* === PICK UP THIS BLOCK === */
-
-                /* Store which tray block was selected. */
                 selectedTrayIndex = i;
-
-                /* Store a reference to the block shape being dragged. */
                 currentBlock = trayBlocks[i];
 
-                /* Calculate the offset from the mouse cursor to the block's
-                 * anchor point (top-left corner). This offset is subtracted
-                 * from the mouse position during drag to keep the block
-                 * positioned relative to where the user clicked, preventing
-                 * the block from snapping its top-left to the cursor. */
+                /* Offset uses the smaller tray size. */
                 dragOffsetX = mouseX - blockLeft;
                 dragOffsetY = mouseY - blockTop;
 
