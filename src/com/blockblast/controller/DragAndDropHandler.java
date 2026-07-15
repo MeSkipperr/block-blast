@@ -3,8 +3,10 @@ package com.blockblast.controller;
 import com.blockblast.model.BlockShape;
 import com.blockblast.model.Board;
 import com.blockblast.view.GamePanel;
+import java.awt.*;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import javax.swing.*;
 
 /**
  * Controller class handling all mouse input for drag-and-drop gameplay.
@@ -131,17 +133,26 @@ public class DragAndDropHandler extends MouseAdapter {
         int mouseX = e.getX();
         int mouseY = e.getY();
 
+        /* Check if the click is on the reset button. */
+        if (mouseX >= GamePanel.RESET_BTN_X && mouseX <= GamePanel.RESET_BTN_X + GamePanel.RESET_BTN_WIDTH
+                && mouseY >= GamePanel.RESET_BTN_Y && mouseY <= GamePanel.RESET_BTN_Y + GamePanel.RESET_BTN_HEIGHT) {
+            board.reset();
+            generateNewBlocks();
+            gamePanel.repaint();
+            return;
+        }
+
         /* Check each tray block to see if the click landed on it. */
         for (int i = 0; i < TRAY_SIZE; i++) {
             /* Skip empty tray slots. */
             if (trayBlocks[i] == null) continue;
 
-            /* Calculate the bounding box of this tray block in pixel coordinates.
-             * The block extends from its slot position to cover all its cells. */
+            /* Calculate the bounding box using 0.5x cell size for tray. */
+            int trayCellSize = GamePanel.CELL_SIZE / 2;
             int blockLeft = trayBlockX[i];
             int blockTop = trayBlockY[i];
-            int blockRight = blockLeft + trayBlocks[i].getWidth() * GamePanel.CELL_SIZE;
-            int blockBottom = blockTop + trayBlocks[i].getHeight() * GamePanel.CELL_SIZE;
+            int blockRight = blockLeft + trayBlocks[i].getWidth() * trayCellSize;
+            int blockBottom = blockTop + trayBlocks[i].getHeight() * trayCellSize;
 
             /* Check if the mouse click is within this block's bounding box. */
             if (mouseX >= blockLeft && mouseX <= blockRight
@@ -249,9 +260,15 @@ public class DragAndDropHandler extends MouseAdapter {
             /* Valid placement: commit the block to the board. */
             board.place(currentBlock, snapRow, snapCol);
 
+            /* Add score for each cell placed (+10 per cell). */
+            board.addScore(currentBlock.getCellCount() * 10);
+
             /* Clear any full rows and columns. */
-            board.clearFullRows();
-            board.clearFullCols();
+            int rowsCleared = board.clearFullRows();
+            int colsCleared = board.clearFullCols();
+
+            /* Add bonus score for clearing rows/columns (+80 each). */
+            board.addScore((rowsCleared + colsCleared) * 80);
 
             /* Remove the block from the tray (set to null). */
             trayBlocks[selectedTrayIndex] = null;
@@ -260,6 +277,14 @@ public class DragAndDropHandler extends MouseAdapter {
             if (isTrayEmpty()) {
                 /* Generate a fresh set of 3 random blocks. */
                 generateNewBlocks();
+            }
+            
+            /* Check if any tray block can still be placed on the grid. */
+            if (isGameOver()) {
+                gamePanel.repaint();
+                Timer t = new Timer(800, ev -> showGameOverDialog());
+                t.setRepeats(false);
+                t.start();
             }
         }
         /* If placement was invalid, the block stays in the tray
@@ -298,6 +323,102 @@ public class DragAndDropHandler extends MouseAdapter {
             }
         }
         return true;
+    }
+
+    /**
+     * Checks if the game is over — no tray block can be placed anywhere on the grid.
+     *
+     * @return true if the game is over
+     */
+    private boolean isGameOver() {
+        for (BlockShape block : trayBlocks) {
+            if (block == null) continue;
+            for (int r = 0; r < Board.ROWS; r++) {
+                for (int c = 0; c < Board.COLS; c++) {
+                    if (board.canPlace(block, r, c)) {
+                        return false;
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Shows a styled game over dialog centered on the game window.
+     */
+    private void showGameOverDialog() {
+        Color bgColor = new Color(245, 230, 208);
+        Color panelBg = new Color(235, 218, 195);
+        Color titleColor = new Color(80, 55, 30);
+        Color scoreColor = new Color(140, 110, 75);
+        Color btnColor = new Color(200, 50, 50);
+        Color btnBorder = new Color(150, 30, 30);
+
+        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(gamePanel), "Game Over", true);
+        dialog.setUndecorated(true);
+
+        JPanel content = new JPanel();
+        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
+        content.setBackground(bgColor);
+        content.setBorder(BorderFactory.createCompoundBorder(
+            BorderFactory.createLineBorder(new Color(120, 90, 55), 3),
+            BorderFactory.createEmptyBorder(30, 40, 30, 40)));
+
+        JLabel title = new JLabel("YOU LOSE!");
+        title.setFont(new Font("SansSerif", Font.BOLD, 28));
+        title.setForeground(titleColor);
+        title.setAlignmentX(Component.CENTER_ALIGNMENT);
+        content.add(title);
+
+        content.add(Box.createVerticalStrut(15));
+
+        JLabel score = new JLabel("Your score: " + board.getScore());
+        score.setFont(new Font("SansSerif", Font.BOLD, 18));
+        score.setForeground(scoreColor);
+        score.setAlignmentX(Component.CENTER_ALIGNMENT);
+        content.add(score);
+
+        content.add(Box.createVerticalStrut(25));
+
+        JButton playAgainBtn = new JButton("PLAY AGAIN") {
+            @Override
+            protected void paintComponent(Graphics g) {
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(getModel().isPressed() ? btnBorder : btnColor);
+                g2.fillRoundRect(0, 0, getWidth(), getHeight(), 10, 10);
+                g2.setColor(Color.WHITE);
+                g2.setFont(getFont());
+                FontMetrics fm = g2.getFontMetrics();
+                int textX = (getWidth() - fm.stringWidth(getText())) / 2;
+                int textY = (getHeight() + fm.getAscent() - fm.getDescent()) / 2;
+                g2.drawString(getText(), textX, textY);
+            }
+        };
+        playAgainBtn.setFont(new Font("SansSerif", Font.BOLD, 14));
+        playAgainBtn.setForeground(Color.WHITE);
+        playAgainBtn.setBackground(btnColor);
+        playAgainBtn.setOpaque(false);
+        playAgainBtn.setBorderPainted(false);
+        playAgainBtn.setContentAreaFilled(false);
+        playAgainBtn.setFocusPainted(false);
+        playAgainBtn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        playAgainBtn.setAlignmentX(Component.CENTER_ALIGNMENT);
+        playAgainBtn.setPreferredSize(new Dimension(140, 38));
+        playAgainBtn.setMaximumSize(new Dimension(140, 38));
+        playAgainBtn.addActionListener(e -> {
+            dialog.dispose();
+            board.reset();
+            generateNewBlocks();
+            gamePanel.repaint();
+        });
+        content.add(playAgainBtn);
+
+        dialog.setContentPane(content);
+        dialog.pack();
+        dialog.setLocationRelativeTo(gamePanel);
+        dialog.setVisible(true);
     }
 
     /**

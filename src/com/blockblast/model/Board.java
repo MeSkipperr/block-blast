@@ -33,6 +33,9 @@ public class Board {
     /** Stores the color of each occupied cell. null = empty cell. */
     private final Color[][] cellColors;
 
+    /** Current player score. */
+    private int score;
+
     /**
      * Constructs a new Board with all cells empty (false).
      * The grid dimensions are fixed at ROWS x COLS (8x8).
@@ -42,6 +45,7 @@ public class Board {
          * Java boolean arrays default to false, so all cells start empty. */
         this.grid = new boolean[ROWS][COLS];
         this.cellColors = new Color[ROWS][COLS];
+        this.score = 0;
     }
 
     /**
@@ -185,6 +189,25 @@ public class Board {
                 cellColors[r][c] = null;
             }
         }
+        score = 0;
+    }
+
+    /**
+     * Returns the current player score.
+     *
+     * @return the score
+     */
+    public int getScore() {
+        return score;
+    }
+
+    /**
+     * Adds points to the player score.
+     *
+     * @param points the number of points to add
+     */
+    public void addScore(int points) {
+        score += points;
     }
 
     /**
