@@ -8,15 +8,12 @@ import java.util.List;
 import javax.swing.*;
 
 /**
- * Puzzle-themed rendering panel for Block Blast.
- * Warm colors, rounded cells, 3D depth on blocks.
+ * Renders the entire game UI: title, score, 8x8 grid, empty/occupied cells,
+ * tray blocks at half size, drag preview with ghost indicator, and reset button.
  */
 public class GamePanel extends JPanel {
 
-    /* ============================================================
-     * LAYOUT CONSTANTS
-     * ============================================================ */
-
+    // Layout constants
     public static final int CELL_SIZE = 50;
     public static final int GRID_OFFSET_X = 40;
     public static final int GRID_OFFSET_Y = 70;
@@ -30,10 +27,7 @@ public class GamePanel extends JPanel {
     public static final int TRAY_START_X = 70;
     private static final int CORNER_RADIUS = 8;
 
-    /* ============================================================
-     * PUZZLE THEME COLORS
-     * ============================================================ */
-
+    // Theme colors
     private static final Color COLOR_BACKGROUND = new Color(245, 230, 208);
     private static final Color COLOR_GRID_BG = new Color(225, 205, 175);
     private static final Color COLOR_EMPTY_CELL = new Color(210, 190, 160);
@@ -53,10 +47,6 @@ public class GamePanel extends JPanel {
     public static final int RESET_BTN_HEIGHT = 22;
     public static final int RESET_BTN_X = GRID_OFFSET_X + GRID_WIDTH - RESET_BTN_WIDTH;
     public static final int RESET_BTN_Y = 10;
-
-    /* ============================================================
-     * STATE REFERENCES
-     * ============================================================ */
 
     private Board board;
     private com.blockblast.controller.DragAndDropHandler dragHandler;
@@ -80,70 +70,46 @@ public class GamePanel extends JPanel {
         super.paintComponent(g);
         Graphics2D g2d = (Graphics2D) g;
 
-        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING,
-                            RenderingHints.VALUE_ANTIALIAS_ON);
-        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING,
-                            RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+        g2d.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
 
-        /* 1. Background */
-        g2d.setColor(COLOR_BACKGROUND);
-        g2d.fillRect(0, 0, getWidth(), getHeight());
-
-        /* 2. Title + Score */
+        drawBackground(g2d);
         drawTitle(g2d);
-
-        /* 3. Grid background panel */
         drawGridBackground(g2d);
-
-        /* 4. Empty cells */
         drawEmptyCells(g2d);
-
-        /* 5. Occupied cells */
         drawOccupiedCells(g2d);
-
-        /* 6. Tray area */
         drawTrayArea(g2d);
-
-        /* 7. Tray blocks */
         drawTrayBlocks(g2d);
-
-        /* 8. Reset button */
         drawResetButton(g2d);
-        
-        /* 9. Drag preview */
+
         if (dragHandler != null && dragHandler.isDragging()) {
             drawDragPreview(g2d);
         }
     }
 
-    /**
-     * Draws title (left), score (right), subtitle (center).
-     */
+    private void drawBackground(Graphics2D g2d) {
+        g2d.setColor(COLOR_BACKGROUND);
+        g2d.fillRect(0, 0, getWidth(), getHeight());
+    }
+
     private void drawTitle(Graphics2D g2d) {
         int leftMargin = GRID_OFFSET_X;
         int rightMargin = getWidth() - GRID_OFFSET_X;
 
-        /* Title — left aligned */
         g2d.setColor(COLOR_TITLE);
         g2d.setFont(new Font("SansSerif", Font.BOLD, 28));
         g2d.drawString("BLOCK BLAST", leftMargin, 32);
 
-        /* Score — right aligned, dynamic from board */
         g2d.setFont(new Font("SansSerif", Font.BOLD, 18));
         String scoreText = "Score: " + board.getScore();
         int scoreY = RESET_BTN_Y + RESET_BTN_HEIGHT + 18;
         g2d.drawString(scoreText, rightMargin - g2d.getFontMetrics().stringWidth(scoreText), scoreY);
 
-        /* Subtitle — center aligned */
         g2d.setColor(COLOR_SUBTITLE);
         g2d.setFont(new Font("SansSerif", Font.PLAIN, 12));
-        String subtitle = "Drag blocks to fill rows & columns";
-        g2d.drawString(subtitle, leftMargin, 50);
+        g2d.drawString("Drag blocks to fill rows & columns", leftMargin, 50);
     }
 
-    /**
-     * Draws grid background with shadow and rounded corners.
-     */
     private void drawGridBackground(Graphics2D g2d) {
         int padding = 8;
         int x = GRID_OFFSET_X - padding;
@@ -164,9 +130,6 @@ public class GamePanel extends JPanel {
         g2d.setStroke(new BasicStroke(1f));
     }
 
-    /**
-     * Draws empty cell slots with rounded corners.
-     */
     private void drawEmptyCells(Graphics2D g2d) {
         for (int r = 0; r < Board.ROWS; r++) {
             for (int c = 0; c < Board.COLS; c++) {
@@ -191,9 +154,6 @@ public class GamePanel extends JPanel {
         }
     }
 
-    /**
-     * Draws occupied cells with their stored color and 3D depth.
-     */
     private void drawOccupiedCells(Graphics2D g2d) {
         boolean[][] grid = board.getGrid();
 
@@ -223,9 +183,6 @@ public class GamePanel extends JPanel {
         }
     }
 
-    /**
-     * Draws tray area background with rounded corners.
-     */
     private void drawTrayArea(Graphics2D g2d) {
         int padding = 8;
         int x = GRID_OFFSET_X - padding;
@@ -246,9 +203,6 @@ public class GamePanel extends JPanel {
         g2d.setStroke(new BasicStroke(1f));
     }
 
-    /**
-     * Draws tray blocks at 0.5x size.
-     */
     private void drawTrayBlocks(Graphics2D g2d) {
         if (dragHandler == null) return;
 
@@ -256,9 +210,7 @@ public class GamePanel extends JPanel {
 
         for (int i = 0; i < trayBlocks.length; i++) {
             if (trayBlocks[i] == null) continue;
-            if (dragHandler.isDragging() && dragHandler.getSelectedTrayIndex() == i) {
-                continue;
-            }
+            if (dragHandler.isDragging() && dragHandler.getSelectedTrayIndex() == i) continue;
 
             int slotX = TRAY_START_X + i * TRAY_SLOT_SPACING;
             int slotY = TRAY_Y + 10;
@@ -267,9 +219,6 @@ public class GamePanel extends JPanel {
         }
     }
 
-    /**
-     * Draws a red reset button in the bottom-left corner of the tray area.
-     */
     private void drawResetButton(Graphics2D g2d) {
         int r = 6;
 
@@ -292,9 +241,6 @@ public class GamePanel extends JPanel {
         g2d.drawString(label, textX, textY);
     }
 
-    /**
-     * Draws the ghost preview and dragged block.
-     */
     private void drawDragPreview(Graphics2D g2d) {
         BlockShape block = dragHandler.getCurrentBlock();
         if (block == null) return;
@@ -315,7 +261,6 @@ public class GamePanel extends JPanel {
 
         boolean canPlace = inBounds && board.canPlace(block, snapRow, snapCol);
 
-        /* Ghost preview */
         if (inBounds) {
             int ghostX = GRID_OFFSET_X + snapCol * CELL_SIZE;
             int ghostY = GRID_OFFSET_Y + snapRow * CELL_SIZE;
@@ -334,13 +279,10 @@ public class GamePanel extends JPanel {
             }
         }
 
-        /* Dragged block at full size */
         drawShapeAt(g2d, block, blockPixelX, blockPixelY, CELL_SIZE);
     }
 
-    /**
-     * Draws a block shape with rounded cells and 3D depth.
-     */
+    /** Draws a block shape with rounded cells and 3D depth. */
     private void drawShapeAt(Graphics2D g2d, BlockShape shape,
                               int pixelX, int pixelY, int cellSize) {
         List<int[]> cells = shape.getCellOffsets();
@@ -351,21 +293,18 @@ public class GamePanel extends JPanel {
             int cellY = pixelY + cell[0] * cellSize;
             int inset = 2;
 
-            /* Shadow */
             g2d.setColor(shape.getColor().darker());
             g2d.fill(new RoundRectangle2D.Float(
                 cellX + inset + 1, cellY + inset + 1,
                 cellSize - inset * 2, cellSize - inset * 2,
                 r, r));
 
-            /* Main cell */
             g2d.setColor(shape.getColor());
             g2d.fill(new RoundRectangle2D.Float(
                 cellX + inset, cellY + inset,
                 cellSize - inset * 2, cellSize - inset * 2 - 1,
                 r, r));
 
-            /* Highlight on top edge */
             g2d.setColor(shape.getColor().brighter());
             g2d.fill(new RoundRectangle2D.Float(
                 cellX + inset + 2, cellY + inset,
@@ -374,27 +313,4 @@ public class GamePanel extends JPanel {
         }
     }
 
-    /* ============================================================
-     * COORDINATE CONVERSION UTILITIES
-     * ============================================================ */
-
-    public static int pixelToGridCol(int pixelX) {
-        int col = (pixelX - GRID_OFFSET_X) / CELL_SIZE;
-        if (col < 0 || col >= Board.COLS) return -1;
-        return col;
-    }
-
-    public static int pixelToGridRow(int pixelY) {
-        int row = (pixelY - GRID_OFFSET_Y) / CELL_SIZE;
-        if (row < 0 || row >= Board.ROWS) return -1;
-        return row;
-    }
-
-    public static int gridColToPixel(int col) {
-        return GRID_OFFSET_X + col * CELL_SIZE;
-    }
-
-    public static int gridRowToPixel(int row) {
-        return GRID_OFFSET_Y + row * CELL_SIZE;
-    }
 }
